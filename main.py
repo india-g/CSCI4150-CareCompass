@@ -6,6 +6,8 @@ from google.genai import types
 from pydantic import BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+pds_coords = (None, None)
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env")
 
@@ -26,6 +28,8 @@ class Message(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[Message]
 
+def coords_found():
+    print("Coordinates found:", pds_coords)
 
 @app.post("/api/chat")
 async def chat(body: ChatRequest):
@@ -39,7 +43,19 @@ async def chat(body: ChatRequest):
             thinking_config=types.ThinkingConfig(thinking_level="low"),
         ),
     )
-    return {"reply": response.text}
+
+    response_text = response.text
+    print(response.text)
+    if "COORDINATES FOUND:" in response.text:
+        response_text, coords_str = response.text.split("COORDINATES FOUND: ")
+        print(response_text)
+        if (response_text == ""):
+            response_text = "Thank you for your input. I will come to a decision shortly."
+        print(coords_str.split(","))
+        pds_coords = [float(x) if "." in x else int(x) for x in coords_str.strip("()").split(",")]
+        print(pds_coords)
+
+    return {"reply": response_text}
 
 
 # Mount last so it doesn't shadow the /api routes
