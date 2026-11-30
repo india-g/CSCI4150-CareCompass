@@ -66,6 +66,23 @@ class RAG:
         return valid_drugs
 
 
+    def is_eligible(self, drug):
+        # Check if the drug has all required fields
+        # Check for phrases indicating that the drug has not been evaluated by the FDA
+        required_fields = [
+            "id",
+            "name",
+            "indications_and_usage",
+            "warnings"
+        ]
+        if not all(field in drug for field in required_fields):
+            return False
+        elif "not yet evaluated by the Food and Drugs Administration" in drug["indications_and_usage"] or "not yet evaluated by the FDA" in drug["indications_and_usage"] or "Not FDA evaluated" in drug["indications_and_usage"]:
+            return False
+        else:
+            return True
+
+
     # Retrieve relevant medication information
     def retrieve(self, query, top_k=TOP_K, min_score=MIN_SCORE):
 
@@ -99,6 +116,10 @@ class RAG:
 
             # Avoid duplicate medication names
             if name in seen_names:
+                continue
+
+            #Avoid ineligible drugs
+            if not self.is_eligible(drug):
                 continue
 
             seen_names.add(name)
